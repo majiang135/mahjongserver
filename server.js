@@ -19,6 +19,7 @@ function buildDeck(){
   return d;
 }
 const suitOf = t => t === HONG ? 3 : Math.floor(t / 9);
+const sortHand = p => { p.hand.sort((a, b) => a - b); };
 
 // 胡牌：一对将 + 4 副（刻/顺/杠），在线流程用基础判定；番值由客户端/结算细化
 function isWin(hand){
@@ -85,6 +86,7 @@ function startGame(room){
   for(let k=0;k<13;k++) room.players.forEach(p=>p.hand.push(room.deck.pop()));
   room.dealer = 0; room.turn = 0;
   room.players[0].hand.push(room.deck.pop()); // 庄家多摸一张
+  room.players.forEach(sortHand);
   broadcast(room,{type:'state',state:snapshot(room)});
 }
 
@@ -94,6 +96,7 @@ function giveTurn(room, idx){
   room.turn = idx;
   const tile = room.deck.pop();
   room.players[idx].hand.push(tile);
+  sortHand(room.players[idx]);
   room.pending = { actor: idx, drawn: tile, claimWindow:false };
   room.currentDiscard = null;
   broadcast(room,{type:'state',state:snapshot(room)});
@@ -136,12 +139,14 @@ function resolveClaim(room, choice){
     if(act==='pong'){
       const i = p.hand.indexOf(pend.discard); if(i>=0) p.hand.splice(i,1);
       p.melds.push({type:'pong', tiles:[pend.discard,pend.discard,pend.discard]});
+      sortHand(p);
       room.currentDiscard = null;
       giveTurn(room, who); return;
     }
     if(act==='gang'){
       const i = p.hand.indexOf(pend.discard); if(i>=0) p.hand.splice(i,1);
       p.melds.push({type:'gang', tiles:[pend.discard,pend.discard,pend.discard,pend.discard]});
+      sortHand(p);
       giveTurn(room, who); return;
     }
   }
@@ -229,7 +234,7 @@ wss.on('connection', ws => {
       }
     }
     else if(m.type==='selfhu' && room.phase==='play' && seat.idx===room.turn && room.pending && room.pending.claimWindow===false){
-      settleWin(room, seat.idx, room.pending.drawn, true);
+      if(isWin(room.players[seat.idx].hand)) settleWin(room, seat.idx, room.pending.drawn, true);
     }
   });
 
