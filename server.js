@@ -190,6 +190,8 @@ wss.on('connection', ws => {
       r.players.push({id:m.id, idx, name:m.name||('玩家'+(idx+1)), host:false, ws, hand:[],melds:[],voidSuit:null,points:30,ready:false});
       broadcast(r,{type:'members',members:r.players.map(p=>({name:p.name,host:!!p.host}))});
       ws.send(JSON.stringify({type:'joined',code:m.code,seats:r.players.length}));
+      // 立即把当前局面快照发给新加入者，避免停在等待页
+      ws.send(JSON.stringify({type:'state', state:snapshotFor(r, idx)}));
     }
     else if(!room) return;
     else if(m.type==='ready'){
