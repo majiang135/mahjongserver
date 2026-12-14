@@ -1,0 +1,12 @@
+{
+  "name": "queimen-bazhi-mahjong-server",
+  "version": "1.0.0",
+  "description": "缺门八支麻将房间中继服务（WebSocket）",
+  "main": "server.js",
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}
